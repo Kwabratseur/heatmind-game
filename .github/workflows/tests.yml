@@ -1,0 +1,53 @@
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"          # does the game still go with the newest moprecont?
+
+env:                              # moprecont as it is on main: a change there that breaks the game shows here first
+  ENGINE: "moprecont @ git+https://github.com/Kwabratseur/moprecont@main"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install "$ENGINE" -e ".[test]"
+      - run: pytest -q tests/test_game.py
+  explain:
+    # the walk through the game in Chromium: every field, button and label has an explanation, in both languages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "$ENGINE" -e ".[test]" playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m bench.get_dashboard
+      - run: pytest -q tests/test_explain.py
+  package:
+    # what goes to PyPI holds the page, the explanations and the missions, and HeatMind Lab finds it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build "$ENGINE" && python -m build && pip install --no-deps dist/*.whl
+      - run: |
+          cd / && python -c "
+          import os
+          from bench import extensions
+          from heatmind_game import game
+          lab = extensions.found()['game']
+          assert os.path.isfile(lab.page) and os.path.isfile(lab.help) and len(game.load()['chapters']) == 8"

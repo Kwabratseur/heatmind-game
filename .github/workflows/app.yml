@@ -1,0 +1,16 @@
+# HeatMind Lab with the game inside, for Linux, Windows and macOS: a test app that stands next to the ordinary one.
+# The build itself is the one of moprecont; it opens every package and wins mission 1.1 in it.
+name: app
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "pyproject.toml", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+jobs:
+  app:
+    uses: Kwabratseur/moprecont/.github/workflows/desktop.yml@main
+    permissions:
+      contents: write             # that workflow can add packages to a release; without a tag it does not
+    with:
+      game: "heatmind-game @ git+https://github.com/Kwabratseur/heatmind-game@${{ github.sha }}"
