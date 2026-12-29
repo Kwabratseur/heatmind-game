@@ -30,6 +30,17 @@ has a test app for Linux, Windows and macOS under *Artifacts* (you have to be si
 Without this package HeatMind Lab is the same program without the tab. Your progress is in `game.json` in the data folder of the
 app (`~/.heatmind-lab`).
 
+## In a browser, without installing anything
+
+```bash
+python tools/build_web.py --out play
+```
+
+makes a folder that any web server can give out. The simulated house runs in the browser itself (Python in WebAssembly, by
+[Pyodide](https://pyodide.org)), and so does HeatMind when it plans. The progress stays in that browser; nothing is sent
+anywhere. The first visit fetches about 21 MB. The missions in a house of your own are played in the example house: your own
+house needs HeatMind Lab. In that folder are also Pyodide (Mozilla Public License 2.0) and numpy (BSD license), unchanged.
+
 ## For who wants to build along
 
 - [The plan](docs/plan.md): what every chapter teaches.

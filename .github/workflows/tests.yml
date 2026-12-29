@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install "$ENGINE" -e ".[test]"
-      - run: pytest -q tests/test_game.py
+      - run: pytest -q tests/test_game.py tests/test_web.py
   explain:
     # the walk through the game in Chromium: every field, button and label has an explanation, in both languages
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
       - run: pip install "$ENGINE" -e ".[test]" playwright
       - run: python -m playwright install --with-deps chromium
       - run: python -m bench.get_dashboard
-      - run: pytest -q tests/test_explain.py
+      - run: pytest -q tests/test_explain.py tests/test_web_page.py
   package:
     # what goes to PyPI holds the page, the explanations and the missions, and HeatMind Lab finds it
     runs-on: ubuntu-latest

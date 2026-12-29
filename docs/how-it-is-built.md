@@ -181,3 +181,10 @@ an ordinary description too. The game only reads it.
 - After chapter 2: sound? Only when somebody misses it.
 - After every chapter: a push builds the test app "HeatMind Lab Game" for Linux, Windows and macOS.
 - After every release of `main`: merge it into `game`, run the players again.
+
+## The same game on a website
+
+`game.worker()` is the house as a generator: it says how long it wants to wait and gets the next command. In HeatMind Lab
+`game.serve()` runs it in a program of its own; on a website `web.Page` runs it in a Web Worker. `web/shim.js` stands between:
+the page keeps asking `/api/game` and `/game/house/…`, and the shim answers those from the worker. So there is one page and one
+set of missions. `tests/test_web.py` plays without a browser, `tests/test_web_page.py` plays the finished folder in Chromium.

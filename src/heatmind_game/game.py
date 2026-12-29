@@ -879,11 +879,11 @@ def record(only=(), path=BEST, book=None):
 
 
 # ------------------------------------------------------------------ the worker of the tab
+QUIET = object()                                                      # nothing was asked in the time that worker() wanted to wait
+
+
 def serve(out_dir, lang="en", stdin=sys.stdin, book=None):
     """Play missions until ``stdin`` closes. Commands: start (mission), set (values), speed (x), call (do, what, when)."""
-    from heatmind_game.game_shop import Shop                         # here: those files build on this one
-    from heatmind_game.game_home import Quest, compose
-    os.makedirs(out_dir, exist_ok=True)
     inbox = queue.Queue()
 
     def listen():
@@ -897,6 +897,25 @@ def serve(out_dir, lang="en", stdin=sys.stdin, book=None):
         inbox.put(None)
 
     threading.Thread(target=listen, daemon=True).start()
+    game = worker(out_dir, lang, book)
+    wait = next(game)
+    while True:
+        try:
+            msg = inbox.get(timeout=wait)
+        except queue.Empty:
+            msg = QUIET
+        if msg is None:
+            game.close()
+            return
+        wait = game.send(msg)
+
+
+def worker(out_dir, lang="en", book=None):
+    """The house of the tab, as a generator: it gives how many seconds it wants to wait for a command (None: until there is
+    one) and gets the command, or QUIET. So it runs in a program of its own, and also where there are no threads (web.py)."""
+    from heatmind_game.game_shop import Shop                         # here: those files build on this one
+    from heatmind_game.game_home import Quest, compose
+    os.makedirs(out_dir, exist_ok=True)
     house, state, speed, error, rev, attempt, due, other, making, kept = None, "empty", 0.0, None, int(L.REAL_TIME() * 1000), 0, 0.0, None, None, {}
 
     def status():
@@ -937,9 +956,8 @@ def serve(out_dir, lang="en", stdin=sys.stdin, book=None):
         status()
         while True:
             running = state == "running" and speed
-            try:
-                msg = inbox.get(timeout=max(0.0, due - time.monotonic()) if running else None)
-            except queue.Empty:
+            msg = yield max(0.0, due - time.monotonic()) if running else None
+            if msg is QUIET:
                 house.record()
                 house.quarter(clk)
                 if house.done or house.halt or speed < 5000 or (house.k - house.first) % SHOW_EVERY == 0:
@@ -955,8 +973,6 @@ def serve(out_dir, lang="en", stdin=sys.stdin, book=None):
                     status()
                 due = max(due + STEP_S / speed, time.monotonic()) if speed else 0.0
                 continue
-            if msg is None:
-                return
             error, what = None, msg.get("cmd")
             try:
                 if what == "start":
